@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Propuesta Tecnológica – Clínica (Interactividad)</title>
+<style>
+  :root{
+    --bg:#071028; --card:#071826; --muted:#98a8bf; --accent:#165BAA; --accent-2:#34A853;
+    --glass:rgba(255,255,255,0.04); --glass-2:rgba(255,255,255,0.02);
+    --card-radius:14px; --shadow:0 10px 30px rgba(2,6,23,0.6);
+    --maxw:1200px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(180deg,#050815 0%, #071028 100%);
+    color:#e6eef8;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* Page layout */
+  .wrap{max-width:var(--maxw);margin:24px auto;padding:20px}
+  header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+  .logo{width:72px;height:72px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#0c6bd0);display:grid;place-items:center;font-weight:800;font-size:20px}
+  h1{font-size:22px;margin:0}
+  p.lead{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+  /* Fullpage slides container */
+  #slides{
+    height: 100vh;
+    overflow-y:auto;
+    overflow-x:hidden;
+    position:relative;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.3) transparent;
+  }
+  #slides::-webkit-scrollbar{width:8px}
+  #slides::-webkit-scrollbar-track{background:transparent}
+  #slides::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.3);border-radius:4px}
+  #slides::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.5)}
+  
+  .slide{
+    min-height: 100vh;
+    width:100%;
+    display:none;
+    padding:40px 60px 60px;
+  }
+  .slide.active{ 
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    animation: slideIn 0.5s ease;
+  }
+  @keyframes slideIn{ from{opacity:0} to{opacity:1} }
+
+  /* Background image */
+  .slide .bg{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0.22; z-index:0;
+    filter: contrast(0.95) saturate(0.9);
+  }
+
+  /* Panel */
+  .panel{
+    position:relative; z-index:2;
+    background: linear-gradient(180deg, rgba(7,18,36,0.74), rgba(6,12,22,0.6));
+    padding:34px; border-radius:16px; width:min(1120px,94%); box-shadow:var(--shadow); backdrop-filter: blur(6px);
+  }
+
+  /* Headings and text */
+  h2{font-size:28px;margin:0 0 10px}
+  p{color:#d9e6f8;line-height:1.6;margin:8px 0}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* Badges */
+  .badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .badge{background:linear-gradient(90deg,var(--accent),var(--accent-2));padding:8px 14px;border-radius:999px;font-weight:700;color:#051022;box-shadow:0 6px 18px rgba(12,59,120,0.25);transform:translateY(0);animation:badgePop .45s ease}
+  @keyframes badgePop{ from{transform:scale(.6);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* Stats grid */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+  .stat{background:var(--glass);padding:14px;border-radius:12px;text-align:center}
+  .stat .num{font-size:26px;font-weight:800;color:#bfe7ff}
+  .stat .label{font-size:13px;color:var(--muted);margin-top:6px}
+
+  /* Spinner */
+  .spinner{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,0.08);border-top-color:var(--accent);margin:8px auto;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Slider simple */
+  .mini-slider{display:flex;gap:12px;overflow:hidden;margin-top:16px}
+  .mini-slide{min-width:240px;background:rgba(255,255,255,0.03);padding:12px;border-radius:10px}
+
+  /* Timeline */
+  .timeline{margin-top:14px;border-left:2px dashed rgba(255,255,255,0.03);padding-left:14px}
+  .timeline .item{padding:8px 0}
+  .timeline .item b{display:block}
+
+  /* Table like retention */
+  .retention{display:flex;gap:12px;margin-top:12px}
+  .retention .box{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;flex:1;text-align:center}
+
+  /* Cronograma */
+  .cronograma{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .phase{background:rgba(0,0,0,0.35);padding:10px;border-radius:10px;text-align:center}
+
+  /* Footer small */
+  footer{margin-top:14px;color:var(--muted);font-size:13px;text-align:center}
+
+  /* Nav buttons */
+  .nav{
+    position:fixed; top:50%; transform:translateY(-50%); width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,0.06);display:grid;place-items:center;font-size:22px;color:#fff;cursor:pointer;z-index:60;
+    box-shadow:0 8px 22px rgba(2,6,23,0.6);
+    transition:transform .18s, background .18s;
+  }
+  .nav:hover{transform:translateY(-50%) scale(1.04); background:rgba(255,255,255,0.12)}
+  .nav.left{left:18px} .nav.right{right:18px}
+
+  /* progress dots */
+  .dots{position:fixed; right:28px; bottom:28px; display:flex;gap:8px;z-index:60}
+  .dot{width:10px;height:10px;border-radius:999px;background:rgba(255,255,255,0.06);cursor:pointer}
+  .dot.active{background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  /* Responsive */
+  @media (max-width:980px){
+    .stats{grid-template-columns:repeat(1,1fr)}
+    .cronograma{grid-template-columns:repeat(2,1fr)}
+    .panel{padding:22px}
+    h2{font-size:20px}
+    .slide{padding:20px 20px 40px}
+    .slide{min-height: 100vh}
+  }
+</style>
+</head>
+<body>
+
+<!-- Slides container -->
+<div id="slides">
+
+  <!-- SLIDE 0: PORTADA -->
+  <section id="s0" class="slide active" data-index="0" aria-label="Portada">
+    <img class="bg" src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel" style="text-align:center;max-width:900px">
+      
+      <h2 style="font-size:36px;margin-bottom:16px">Propuesta Tecnológica – Clínica</h2>
+      <p style="font-size:16px;color:#d9e6f8;margin-bottom:24px">
+        Informe profesional completo basado en caso real
+      </p>
+      
+      <div class="stats" style="max-width:700px;margin:20px auto">
+        <div class="stat"><div class="num">RPO 1h</div><div class="label">Punto de recuperación</div></div>
+        <div class="stat"><div class="num">RTO 30min</div><div class="label">Tiempo de recuperación</div></div>
+        <div class="stat"><div class="num">10 días</div><div class="label">Plan de implementación</div></div>
+      </div>
+
+      <p class="muted" style="font-size:14px;margin-top:20px">
+        Navega con los botones laterales o las flechas del teclado
+      </p>
+    </div>
+  </section>
+
+  <!-- SLIDE 1: INTRO / CONTEXTO - PARTE 1 -->
+  <section id="s1" class="slide" data-index="1" aria-label="Contexto Organizacional">
+    <img class="bg" src="https://images.unsplash.com/photo-1584467735871-c9f4d924df88?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>1. Introducción y contexto organizacional</h2>
+      <p>
+        La clínica cuenta con un sistema de información crítico que soporta los procesos asistenciales, administrativos, contables y de facturación. 
+        Su operación depende de una base de datos SQL Server ejecutada en un servidor físico <strong>Lenovo ThinkServer</strong> con Windows Server 2012 y SQL Server 2014, 
+        la cual atiende entre <strong>15 y 17 usuarios concurrentes</strong>.
+      </p>
+
+      <div class="stats" role="list">
+        <div class="stat" role="listitem">
+          <div class="num">SQL Server</div>
+          <div class="label">Motor de base de datos</div>
+        </div>
+        <div class="stat" role="listitem">
+          <div class="num">ThinkServer</div>
+          <div class="label">Servidor físico Xeon</div>
+        </div>
+        <div class="stat" role="listitem">
+          <div class="num">15–17</div>
+          <div class="label">Usuarios concurrentes</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 1: INTRO / CONTEXTO - PARTE 2 -->
+  <section id="s1b" class="slide" data-index="1" aria-label="Contexto Organizacional - Incidente Crítico">
+    <img class="bg" src="https://images.unsplash.com/photo-1584467735871-c9f4d924df88?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>1. Introducción y contexto organizacional</h2>
+
+      <h3 style="margin-top:18px;font-size:18px">Incidente crítico de febrero 2018</h3>
+      <p class="muted" style="margin-top:8px">
+        Un daño físico en el disco único del servidor ocasionó la <strong>pérdida parcial de información</strong>, ya que las copias de respaldo 
+        habían sido suspendidas temporalmente por ajustes. Esto generó reprocesos manuales, esfuerzos significativos y estrés operacional.
+      </p>
+
+      <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:280px;background:rgba(52,168,83,0.1);padding:12px;border-radius:10px;border-left:3px solid var(--accent-2)">
+          <b>✓ Medidas implementadas</b><br>
+          <span class="muted">Nuevo esquema de respaldos con RAID 1, el cual ya demostró efectividad en un incidente posterior, mejorando significativamente la continuidad del servicio.</span>
+        </div>
+      </div>
+      
+      <div style="margin-top:12px;background:rgba(255,100,100,0.1);padding:12px;border-radius:10px;border-left:3px solid #ff6b6b">
+        <b>⚠ Situación actual</b><br>
+        <span class="muted">Uno de los discos del RAID ha fallado, lo que exige reestructurar el plan de respaldo y fortalecer la estrategia de continuidad operativa, 
+        incorporando prácticas modernas, opciones de almacenamiento alterno y potencial uso de nube económica.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: DIAGNOSTICO / DAFO - PARTE 1 -->
+  <section id="s2" class="slide" data-index="2" aria-label="Diagnóstico Estratégico">
+    <img class="bg" src="https://images.unsplash.com/photo-1526256262350-7da7584cf5eb?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>2. Diagnóstico estratégico (DAFO)</h2>
+      <p><strong>Análisis general:</strong> La operación depende de un único motor SQL con funciones críticas (clínico, cartera, inventarios y contable). 
+      El plan actual está basado en copias FULL diarias y diferenciales cada hora, distribuidas en discos locales, Dropbox y un servidor alterno mediante software "Second Backup".</p>
+      <p class="muted" style="margin-top:8px">Aunque funciona, presenta limitaciones especialmente para escalabilidad, automatización y gestión del riesgo.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: DIAGNOSTICO / DAFO - PARTE 2 -->
+  <section id="s2b" class="slide" data-index="2" aria-label="Diagnóstico Estratégico - DAFO Detallado">
+    <img class="bg" src="https://images.unsplash.com/photo-1526256262350-7da7584cf5eb?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>2. Diagnóstico estratégico (DAFO)</h2>
+
+      <h3 style="margin-top:18px;font-size:18px">Fortalezas</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px">
+        <div style="background:rgba(52,168,83,0.1);padding:10px;border-radius:10px;border-left:3px solid var(--accent-2)">
+          <span class="muted">✓ Experiencia previa implementando respaldos SQL Server correctamente</span>
+        </div>
+        <div style="background:rgba(52,168,83,0.1);padding:10px;border-radius:10px;border-left:3px solid var(--accent-2)">
+          <span class="muted">✓ RAID 1 demostrado funcional</span>
+        </div>
+        <div style="background:rgba(52,168,83,0.1);padding:10px;border-radius:10px;border-left:3px solid var(--accent-2)">
+          <span class="muted">✓ Servidor robusto (ThinkServer Xeon)</span>
+        </div>
+        <div style="background:rgba(52,168,83,0.1);padding:10px;border-radius:10px;border-left:3px solid var(--accent-2)">
+          <span class="muted">✓ Personal técnico capacitado dentro de la clínica</span>
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px;font-size:18px">Debilidades</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px">
+        <div style="background:rgba(255,100,100,0.1);padding:10px;border-radius:10px;border-left:3px solid #ff6b6b">
+          <span class="muted">⚠ Dependencia de un solo servidor físico</span>
+        </div>
+        <div style="background:rgba(255,100,100,0.1);padding:10px;border-radius:10px;border-left:3px solid #ff6b6b">
+          <span class="muted">⚠ Windows Server 2012 y SQL Server 2014 desactualizados</span>
+        </div>
+        <div style="background:rgba(255,100,100,0.1);padding:10px;border-radius:10px;border-left:3px solid #ff6b6b">
+          <span class="muted">⚠ Falta de almacenamiento externo estandarizado</span>
+        </div>
+        <div style="background:rgba(255,100,100,0.1);padding:10px;border-radius:10px;border-left:3px solid #ff6b6b">
+          <span class="muted">⚠ "Second Backup" inestable y depende de terceros</span>
+        </div>
+        <div style="background:rgba(255,100,100,0.1);padding:10px;border-radius:10px;border-left:3px solid #ff6b6b">
+          <span class="muted">⚠ Historias clínicas digitalizadas sin respaldo robusto</span>
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px;font-size:18px">Oportunidades y Amenazas</h3>
+      <div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:280px;background:rgba(22,91,170,0.1);padding:12px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>Oportunidades</b><br>
+          <span class="muted">Nube económica disponible • Automatización directa desde SQL Server • Modernización progresiva a SQL 2017-2019</span>
+        </div>
+        <div style="flex:1;min-width:280px;background:rgba(255,150,50,0.1);padding:12px;border-radius:10px;border-left:3px solid #ff9632">
+          <b>Amenazas</b><br>
+          <span class="muted">Pérdida de información sensible • Fallo completo del RAID • Ransomware • Limitaciones presupuestarias</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: SOLUCIONES -->
+  <section id="s3" class="slide" data-index="3" aria-label="Soluciones Propuestas">
+    <img class="bg" src="https://images.unsplash.com/photo-1581091870627-3a4c7b1a20d8?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>3. Soluciones tecnológicas propuestas</h2>
+      <p><strong>Bases relacionales y no relacionales</strong></p>
+
+      <h3 style="margin-top:14px;font-size:18px">🟦 Enfoque principal: SQL Server (Relacional)</h3>
+      <p class="muted">La clínica debe mantener SQL Server por compatibilidad total con su aplicación actual.</p>
+
+      <div class="stats" aria-hidden>
+        <div class="stat"><div class="num">SQL 2017/2019</div><div class="label">Migración recomendada</div></div>
+        <div class="stat"><div class="num">PowerShell</div><div class="label">Scripts automatización</div></div>
+        <div class="stat"><div class="num">CHECKDB</div><div class="label">Verificación automática</div></div>
+      </div>
+
+      <h3 style="margin-top:18px;font-size:18px">Recomendaciones técnicas</h3>
+      <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px;background:rgba(255,255,255,0.03);padding:12px;border-radius:10px">
+          <b>1. Migrar</b><br>
+          <span class="muted">A SQL Server 2017 o 2019 para soporte extendido</span>
+        </div>
+        <div style="flex:1;min-width:260px;background:rgba(255,255,255,0.03);padding:12px;border-radius:10px">
+          <b>2. Reformar</b><br>
+          <span class="muted">Plan de mantenimiento: limpieza, compresión y verificaciones</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px;background:rgba(255,255,255,0.03);padding:12px;border-radius:10px">
+          <b>3. Separar</b><br>
+          <span class="muted">Respaldos por niveles: local (SSD), RAID, servidor alterno y nube (offsite)</span>
+        </div>
+        <div style="flex:1;min-width:260px;background:rgba(255,255,255,0.03);padding:12px;border-radius:10px">
+          <b>4. Implementar</b><br>
+          <span class="muted">Scripts propios (PowerShell/SQL Agent) sin depender de "Second Backup"</span>
+        </div>
+      </div>
+      
+    </div>
+  </section>
+
+  <!-- SLIDE 4: ESTRATEGIA RECUPERACION -->
+  <section id="s4" class="slide" data-index="4" aria-label="Estrategia de Recuperación">
+    <img class="bg" src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>4. Estrategia de recuperación ante fallos</h2>
+      <p><strong>Objetivo del plan:</strong> RPO máximo de 1 hora y RTO de 30 minutos, manteniendo costos racionales y simplicidad operativa.</p>
+
+      <div class="stats" aria-hidden>
+        <div class="stat"><div class="num">≤ 1 h</div><div class="label">RPO máximo objetivo</div></div>
+        <div class="stat"><div class="num">≤ 30 min</div><div class="label">RTO máximo objetivo</div></div>
+        <div class="stat"><div class="num">15–25 min</div><div class="label">RTO estimado (local reforzada)</div></div>
+      </div>
+
+      <h3 style="margin-top:16px;font-size:18px">Se plantean dos rutas de solución</h3>
+      
+      <div style="margin-top:12px;background:rgba(22,91,170,0.15);padding:14px;border-radius:12px;border-left:4px solid var(--accent)">
+        <h4 style="margin:0 0 10px;font-size:16px">🟦 Solución A — Local reforzada (PRINCIPAL)</h4>
+        <p class="muted" style="margin:0 0 10px"><strong>Objetivo:</strong> Proteger la operación sin depender de Internet ni grandes inversiones.</p>
+        
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px">
+          <div style="background:rgba(255,255,255,0.05);padding:10px;border-radius:8px">
+            <b>Componentes clave:</b><br>
+            <span class="muted">• Reemplazo inmediato disco<br>• Restauración RAID 1<br>• FULL diario + diferencial/hora</span>
+          </div>
+          <div style="background:rgba(255,255,255,0.05);padding:10px;border-radius:8px">
+            <b>Copias OFFSITE:</b><br>
+            <span class="muted">• Vía UNC path al servidor alterno<br>• Sin software externo<br>• Historias con robocopy/PowerShell</span>
+          </div>
+          <div style="background:rgba(255,255,255,0.05);padding:10px;border-radius:8px">
+            <b>Verificación:</b><br>
+            <span class="muted">• CHECKDB semanal<br>• RESTORE VERIFYONLY diario<br>• Automatización completa</span>
+          </div>
+        </div>
+        
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <div style="flex:1;background:rgba(255,255,255,0.03);padding:8px;border-radius:6px;text-align:center">
+            <small class="muted">SSD Local</small><br><b>7 días</b>
+          </div>
+          <div style="flex:1;background:rgba(255,255,255,0.03);padding:8px;border-radius:6px;text-align:center">
+            <small class="muted">RAID</small><br><b>30 días</b>
+          </div>
+          <div style="flex:1;background:rgba(255,255,255,0.03);padding:8px;border-radius:6px;text-align:center">
+            <small class="muted">Servidor alterno</small><br><b>90 días</b>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;background:rgba(52,168,83,0.1);padding:14px;border-radius:12px;border-left:4px solid var(--accent-2)">
+        <h4 style="margin:0 0 8px;font-size:16px">🟩 Solución B — Cloud económica (SECUNDARIA / Lift & Shift)</h4>
+        <p class="muted" style="margin:0"><strong>Opción:</strong> Mover el servidor SQL completo a Azure Basic VM, AWS Lightsail o VPS con SQL Express/Standard.</p>
+        <div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px">
+            <b>✓ Ventajas:</b><br>
+            <span class="muted">Alta disponibilidad • Sin riesgos físicos • Escalabilidad inmediata</span>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <b>⚠ Desventajas:</b><br>
+            <span class="muted">Posible lentitud • Costos mensuales • Dependencia total de Internet • Ventanas de mantenimiento</span>
+          </div>
+        </div>
+        <p class="muted" style="margin:8px 0 0"><strong>Conclusión:</strong> Opción viable para evaluación a mediano plazo, no prioritaria por riesgos de rendimiento.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: ESCALABILIDAD -->
+  <section id="s5" class="slide" data-index="5" aria-label="Escalabilidad">
+    <img class="bg" src="https://images.unsplash.com/photo-1581091012184-5c907c2a8f16?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>5. Propuesta de escalabilidad</h2>
+      <p>Acciones para soportar crecimiento y rendimiento sin interrumpir la operación actual.</p>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px">
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>💾 Recursos de hardware</b><br>
+          <span class="muted">Aumento de almacenamiento y RAM del servidor actual para mejor rendimiento.</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>📁 Separación de archivos</b><br>
+          <span class="muted">Archivos clínicos digitalizados en NAS o servidor independiente.</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>🔧 Mantenimiento planificado</b><br>
+          <span class="muted">Creación de índices periódicos y reorganización programada.</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>⬆️ Migración SQL</b><br>
+          <span class="muted">Posible transición a SQL Server 2019 para mejoras de rendimiento.</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>🗜️ Compresión</b><br>
+          <span class="muted">Uso de compresión para reducir espacio y mejorar I/O.</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>📊 Particionado</b><br>
+          <span class="muted">Particionado lógico para tablas históricas grandes.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: NUBE E IA -->
+  <section id="s6" class="slide" data-index="6" aria-label="Nube e Inteligencia Artificial">
+    <img class="bg" src="https://images.unsplash.com/photo-1508385082359-f38ae991e8f2?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>6. Incorporación de herramientas en la nube e IA</h2>
+      <p>Opciones para mejorar el monitoreo, almacenamiento y detección proactiva de problemas.</p>
+
+      <h3 style="margin-top:16px;font-size:18px">☁️ Almacenamiento económico en nube</h3>
+      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+        <div style="background:rgba(255,255,255,0.04);padding:10px 16px;border-radius:20px;border:1px solid rgba(255,255,255,0.1)">
+          <b>Wasabi</b>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:10px 16px;border-radius:20px;border:1px solid rgba(255,255,255,0.1)">
+          <b>Backblaze B2</b>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:10px 16px;border-radius:20px;border:1px solid rgba(255,255,255,0.1)">
+          <b>Azure Blob Archive</b>
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px;font-size:18px">🤖 Inteligencia Artificial</h3>
+      <div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap">
+        <div style="flex:1; min-width:260px; background:rgba(255,255,255,0.03); padding:12px;border-radius:10px">
+          <b>Alertas inteligentes de fallos</b><br>
+          <span class="muted">Scripts PowerShell combinados con servicios de notificación automática (email/webhook)</span>
+        </div>
+        <div style="flex:1; min-width:260px; background:rgba(255,255,255,0.03); padding:12px;border-radius:10px">
+          <b>Detección de anomalías</b><br>
+          <span class="muted">IA ligera para detectar anomalías en tiempos de respuesta (Azure Monitor con IA básica)</span>
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px;font-size:18px">📊 Monitoreo SQL (herramientas gratuitas)</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px">
+        <div style="background:rgba(22,91,170,0.1);padding:12px;border-radius:10px;text-align:center;border:1px solid rgba(22,91,170,0.3)">
+          <b>SQL Server Data Collector</b><br>
+          <span class="muted" style="font-size:12px">Nativo de SQL Server</span>
+        </div>
+        <div style="background:rgba(22,91,170,0.1);padding:12px;border-radius:10px;text-align:center;border:1px solid rgba(22,91,170,0.3)">
+          <b>Performance Monitor</b><br>
+          <span class="muted" style="font-size:12px">PerfMon de Windows</span>
+        </div>
+        <div style="background:rgba(22,91,170,0.1);padding:12px;border-radius:10px;text-align:center;border:1px solid rgba(22,91,170,0.3)">
+          <b>Extended Events</b><br>
+          <span class="muted" style="font-size:12px">Trazas avanzadas SQL</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: PLAN IMPLEMENTACION -->
+  <section id="s7" class="slide" data-index="7" aria-label="Plan de implementación">
+    <img class="bg" src="https://images.unsplash.com/photo-1526378722484-c8462acaae4c?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>7. Plan de implementación</h2>
+      <p><strong>Cronograma y fases</strong> — Duración total estimada: <strong>10 días hábiles</strong></p>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:16px">
+        <div style="background:rgba(22,91,170,0.12);padding:12px;border-radius:10px;border-left:4px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>Fase 1</b>
+            <span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700">1 día</span>
+          </div>
+          <span class="muted">Reemplazo de disco y restauración de RAID</span>
+        </div>
+
+        <div style="background:rgba(22,91,170,0.12);padding:12px;border-radius:10px;border-left:4px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>Fase 2</b>
+            <span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700">2 días</span>
+          </div>
+          <span class="muted">Reestructuración del plan de respaldo SQL</span>
+        </div>
+
+        <div style="background:rgba(22,91,170,0.12);padding:12px;border-radius:10px;border-left:4px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>Fase 3</b>
+            <span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700">1 día</span>
+          </div>
+          <span class="muted">Configuración de copias al servidor alterno</span>
+        </div>
+
+        <div style="background:rgba(22,91,170,0.12);padding:12px;border-radius:10px;border-left:4px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>Fase 4</b>
+            <span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700">2 días</span>
+          </div>
+          <span class="muted">Respaldo y reorganización de historias digitalizadas</span>
+        </div>
+
+        <div style="background:rgba(22,91,170,0.12);padding:12px;border-radius:10px;border-left:4px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>Fase 5</b>
+            <span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700">1 día</span>
+          </div>
+          <span class="muted">Configuración de respaldo en nube económica</span>
+        </div>
+
+        <div style="background:rgba(22,91,170,0.12);padding:12px;border-radius:10px;border-left:4px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>Fase 6</b>
+            <span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700">2 días</span>
+          </div>
+          <span class="muted">Pruebas de restauración y validación RTO/RPO</span>
+        </div>
+
+        <div style="background:rgba(22,91,170,0.12);padding:12px;border-radius:10px;border-left:4px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>Fase 7</b>
+            <span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700">1 día</span>
+          </div>
+          <span class="muted">Documentación final y capacitación</span>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;background:rgba(52,168,83,0.15);padding:14px;border-radius:10px;text-align:center;border:2px solid var(--accent-2)">
+        <b style="font-size:18px">✓ Total estimado: 10 días hábiles</b>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: CONCLUSIONES -->
+  <section id="s8" class="slide" data-index="8" aria-label="Conclusiones">
+    <img class="bg" src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2000&q=60" alt="">
+    <div class="panel">
+      <h2>8. Conclusiones</h2>
+      
+      <div style="background:rgba(52,168,83,0.1);padding:16px;border-radius:12px;border-left:4px solid var(--accent-2);margin-bottom:16px">
+        <p style="margin:0">
+          El <strong>incidente de 2018</strong> evidenció la necesidad de una estrategia formalizada de respaldo y recuperación. 
+          Aunque el plan actual funcionó correctamente durante un evento posterior, requiere <strong>modernización y estandarización</strong>.
+        </p>
+      </div>
+
+      <h3 style="font-size:18px;margin-top:18px">Puntos clave del plan propuesto:</h3>
+      
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px">
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>✓ Solución principal local</b><br>
+          <span class="muted">Mantenerse local, fortalecida con copias remotas y nube como respaldo offsite</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>✓ Opción nube secundaria</b><br>
+          <span class="muted">Viable pero no prioritaria debido a riesgos de rendimiento y costos</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);padding:14px;border-radius:10px;border-left:3px solid var(--accent)">
+          <b>✓ Cumplimiento objetivos</b><br>
+          <span class="muted">RPO ≤ 1 hora y RTO ≤ 30 minutos garantizados</span>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;background:linear-gradient(135deg,rgba(22,91,170,0.2),rgba(52,168,83,0.2));padding:20px;border-radius:12px;text-align:center">
+        <h3 style="margin:0 0 12px;font-size:20px">Resultado esperado</h3>
+        <p style="margin:0;font-size:15px">
+          La clínica contará con un plan <strong>más robusto, confiable y orientado a la continuidad del servicio</strong>, 
+          reduciendo riesgos operacionales y financieros con costos racionales y simplicidad operativa.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Navigation buttons -->
+<div class="nav left" role="button" aria-label="Anterior" id="btnPrev">❮</div>
+<div class="nav right" role="button" aria-label="Siguiente" id="btnNext">❯</div>
+
+<!-- Progress dots -->
+<div class="dots" aria-hidden>
+  <div class="dot active" data-i="0"></div>
+  <div class="dot" data-i="1"></div>
+  <div class="dot" data-i="2"></div>
+  <div class="dot" data-i="3"></div>
+  <div class="dot" data-i="4"></div>
+  <div class="dot" data-i="5"></div>
+  <div class="dot" data-i="6"></div>
+  <div class="dot" data-i="7"></div>
+  <div class="dot" data-i="8"></div>
+  <div class="dot" data-i="9"></div>
+  <div class="dot" data-i="10"></div>
+</div>
+
+<script>
+  // Slides logic (based on the second version layout you provided)
+  const slideIds = ['s0','s1','s1b','s2','s2b','s3','s4','s5','s6','s7','s8'];
+  let idx = 0;
+
+  const activate = (i) => {
+    // Reset scroll to top
+    document.getElementById('slides').scrollTop = 0;
+    
+    slideIds.forEach((id, s) => {
+      const el = document.getElementById(id);
+      if(s === i) {
+        el.classList.add('active');
+      } else {
+        el.classList.remove('active');
+      }
+    });
+    
+    // dots
+    document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+    const dot = document.querySelector('.dot[data-i="'+i+'"]');
+    if(dot) dot.classList.add('active');
+
+    idx = i;
+    // small focus for accessibility
+    const title = document.querySelector('#' + slideIds[i] + ' h2, #' + slideIds[i] + ' h1');
+    if(title) title.setAttribute('tabindex','-1'), title.focus();
+  };
+
+  document.getElementById('btnPrev').addEventListener('click', ()=> activate(Math.max(0, idx-1)));
+  document.getElementById('btnNext').addEventListener('click', ()=> activate(Math.min(slideIds.length-1, idx+1)));
+
+  // dots clickable
+  document.querySelectorAll('.dot').forEach(d => d.addEventListener('click', e => {
+    const i = Number(e.currentTarget.getAttribute('data-i'));
+    activate(i);
+  }));
+
+  // keyboard nav
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'ArrowLeft') activate(Math.max(0, idx-1));
+    if(e.key === 'ArrowRight') activate(Math.min(slideIds.length-1, idx+1));
+    if(e.key === 'Home') activate(0);
+    if(e.key === 'End') activate(slideIds.length-1);
+  });
+
+  // initial activation
+  activate(0);
+
+  // Small automatic animation for badges/stats (appear when slide becomes active)
+  const observer = new MutationObserver(() => {
+    // when active slide changes, minor micro-animations or lazy-load can be triggered
+  });
+  observer.observe(document.getElementById('slides'), { attributes:true, childList:true, subtree:true });
+</script>
+
+</body>
+</html>
